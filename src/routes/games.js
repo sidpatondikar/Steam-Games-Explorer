@@ -15,7 +15,7 @@ const { connect } = require("../db/mongo");
  *   radiusKm    - number in KM
  *
  * Geo behavior:
- *   - near   => uses $near; auto-sorted by distance, returns closest first
+ *   - near   => uses $geoNear aggregation (first stage); auto-sorted by distance
  *   - within => uses $geoWithin (circle via $centerSphere), allows sortSpec
  *   - none   => text/sort only
  */
@@ -29,16 +29,39 @@ router.get("/", async (req, res) => {
     const skip = (page - 1) * limit;
 
     const geoMode = (req.query.geoMode || "none").toLowerCase(); // none | within | near
-    const lat = req.query.lat !== undefined ? Number(req.query.lat) : null;
-    const lng = req.query.lng !== undefined ? Number(req.query.lng) : null;
-    const radiusKm =
-      req.query.radiusKm !== undefined ? Number(req.query.radiusKm) : null;
+
+    // parse + normalize coords/radius
+    const latRaw = req.query.lat;
+    let lat = latRaw !== undefined && latRaw !== "" ? Number(latRaw) : null;
+
+    const lngRaw = req.query.lng;
+    let lng = lngRaw !== undefined && lngRaw !== "" ? Number(lngRaw) : null;
+
+    const radiusRaw = req.query.radiusKm;
+    let radiusKm =
+      radiusRaw !== undefined && radiusRaw !== "" ? Number(radiusRaw) : null;
+
+    if (!Number.isFinite(lat)) lat = null;
+    else lat = Math.max(-90, Math.min(90, lat));
+
+    if (!Number.isFinite(lng)) lng = null;
+    else {
+      // wrap into [-180, 180]
+      lng = ((lng + 180) % 360 + 360) % 360 - 180;
+    }
+
+    if (!Number.isFinite(radiusKm)) radiusKm = null;
+    else radiusKm = Math.max(0, radiusKm);
 
     const hasGeo =
-      Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(radiusKm);
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      Number.isFinite(radiusKm) &&
+      radiusKm > 0;
 
     const { db } = await connect();
-    const col = db.collection("games");
+    const col = db.collection("Games");
+    // const revs = db.collection("Reviews"); // not used here, kept for future use
 
     // ------------ text filter (your schema: name + genre) ------------
     const textFilter = {};
@@ -47,8 +70,8 @@ router.get("/", async (req, res) => {
       textFilter.$or = [{ name: rx }, { genre: rx }];
     }
 
-    // ------------ sort spec (strings OK for now) ------------
-    // NOTE: when using $near, MongoDB auto-sorts by distance; don't apply sortSpec then.
+    // ------------ sort spec ------------
+    // NOTE: when using $geoNear, MongoDB auto-sorts by distance; don't apply sortSpec then.
     let sortSpec = {};
     if (sort === "-rating") sortSpec.rating = -1;
     else if (sort === "rating") sortSpec.rating = 1;
@@ -77,20 +100,31 @@ router.get("/", async (req, res) => {
     let pages = 1;
 
     if (geoMode === "near" && hasGeo) {
-      // Use $near (query operator). Requires 2dsphere index on publisher.location.location
-      const filter = {
-        ...textFilter,
-        "publisher.location.location": {
-          $near: {
-            $geometry: { type: "Point", coordinates: [lng, lat] }, // [lng, lat]
-            $maxDistance: radiusKm * 1000, // meters
-          },
+      // Use $geoNear (must be first stage). This avoids Location5626500 and supports pagination.
+      const geoNearStage = {
+        $geoNear: {
+          near: { type: "Point", coordinates: [lng, lat] }, // [lng, lat]
+          key: "publisher.location.location",
+          spherical: true,
+          maxDistance: radiusKm * 1000, // meters
+          distanceField: "dist", // meters
+          query: textFilter, // apply name/genre filter within the geo stage
         },
       };
 
-      const cursor = col.find(filter).project(projectFields).skip(skip).limit(limit);
-      raw = await cursor.toArray();
-      total = await col.countDocuments(filter);
+      // Page of data
+      const dataPipeline = [
+        geoNearStage,
+        { $project: { ...projectFields, dist: 1 } },
+        { $skip: skip },
+        { $limit: limit },
+      ];
+      raw = await col.aggregate(dataPipeline).toArray();
+
+      // Total count for pagination
+      const countPipeline = [geoNearStage, { $count: "total" }];
+      const countDoc = await col.aggregate(countPipeline).toArray();
+      total = countDoc[0]?.total || 0;
       pages = Math.max(1, Math.ceil(total / limit));
     } else {
       // none / within
@@ -165,14 +199,12 @@ router.get("/", async (req, res) => {
           lastReviewAt: g?.review_meta?.last_review_at
             ? new Date(g.review_meta.last_review_at).toISOString().slice(0, 10)
             : "—",
-          // distanceKm is only shown when using "near" (we're not returning the distance value from $near; that's OK for now)
-          distanceKm: null,
+          // If near-mode was used, expose distance in KM (1 decimal)
+          distanceKm:
+            typeof g.dist === "number" ? Number((g.dist / 1000).toFixed(1)) : null,
         },
       };
     });
-
-    // optional debug
-    // if (items[0]) console.log("Sample item", items[0].name, items[0].thumbUrl);
 
     // ------------ render ------------
     res.render("games", {

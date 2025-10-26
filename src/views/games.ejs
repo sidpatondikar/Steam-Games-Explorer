@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Steam Explorer</title>
   <link rel="stylesheet" href="/static/css/style.css"/>
+  <!-- Leaflet CSS (CDN) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 <body class="dark-theme">
 
@@ -18,7 +20,7 @@
 
   <!-- SEARCH BAR -->
   <section class="searchbar">
-    <form method="get" action="/games" class="row search-row">
+    <form method="get" action="/games" class="row search-row" id="searchForm">
       <!-- Text search -->
       <input type="text"
              name="q"
@@ -58,13 +60,20 @@
             </label>
           </div>
 
+          <!-- Interactive Map -->
+          <div class="geo-map-container">
+            <div id="geoMap" class="geo-map"></div>
+            <p class="map-hint">Click on the map to select a location</p>
+          </div>
+
           <div class="geo-fields">
-            <input type="number" step="any" name="lat"      value="<%= (lat ?? '') %>"      placeholder="Lat">
-            <input type="number" step="any" name="lng"      value="<%= (lng ?? '') %>"      placeholder="Lng">
-            <input type="number" step="any" name="radiusKm" value="<%= (radiusKm ?? '') %>" placeholder="Radius (km)">
+            <input type="number" step="any" name="lat" id="latInput" value="<%= (lat ?? '') %>" placeholder="Lat" readonly>
+            <input type="number" step="any" name="lng" id="lngInput" value="<%= (lng ?? '') %>" placeholder="Lng" readonly>
+            <input type="number" step="any" name="radiusKm" id="radiusInput" value="<%= (radiusKm ?? '') %>" placeholder="Radius (km)" min="1">
           </div>
 
           <div class="geo-actions">
+            <button type="button" class="btn-clear" id="clearMapBtn">Clear</button>
             <button type="submit" class="btn-apply">Apply</button>
           </div>
         </div>
@@ -82,12 +91,12 @@
       <div class="grid">
         <% items.forEach((g) => { %>
           <article class="card">
-            <img src="<%= g.thumbUrl %>"
-                 alt="cover"
-                 onerror="this.onerror=null; this.src='/static/img/placeholder.png';">
-
-            <h3 class="title"><%= g.name %></h3>
-
+            <a href="/reviews/<%= g.appid %>" style="text-decoration:none;color:inherit">
+              <img src="<%= g.thumbUrl %>"
+                   alt="cover"
+                   onerror="this.onerror=null; this.src='/static/img/placeholder.png';">
+              <h3 class="title"><%= g.name %></h3>
+            </a>
             <div class="facts vertical-facts">
               <p><strong>Rating:</strong>
                 <%= (typeof g.display.ratingPercent === 'number')
@@ -127,23 +136,147 @@
     ISTE 610 · Mongo Project Expedition 60
   </footer>
 
-  <!-- tiny dropdown toggler -->
+  <!-- Leaflet JS (CDN) -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Geo dropdown + map interaction (ONLINE) -->
   <script>
     (function () {
       const btn = document.getElementById('geoBtn');
       const panel = document.getElementById('geoPanel');
-      if (!btn || !panel) return;
+      const latInput = document.getElementById('latInput');
+      const lngInput = document.getElementById('lngInput');
+      const radiusInput = document.getElementById('radiusInput');
+      const clearBtn = document.getElementById('clearMapBtn');
+      const withinRadio = document.querySelector('input[name="geoMode"][value="within"]');
 
+      if (!btn || !panel) {
+        console.error('Geo button or panel not found');
+        return;
+      }
+
+      let map, marker, circle;
+
+      // Toggle dropdown
       btn.addEventListener('click', () => {
+        const wasOpen = panel.classList.contains('open');
         panel.classList.toggle('open');
         panel.setAttribute('aria-hidden', panel.classList.contains('open') ? 'false' : 'true');
+
+        // Init once on first open; otherwise just refresh size
+        if (!wasOpen && !window._leafletMap) {
+          setTimeout(initMap, 80);
+        } else if (!wasOpen && window._leafletMap && typeof window._leafletMap.invalidateSize === 'function') {
+          setTimeout(() => window._leafletMap.invalidateSize(), 80);
+        }
       });
 
+      // Close on outside click
       document.addEventListener('click', (e) => {
         if (!panel.classList.contains('open')) return;
         const inside = panel.contains(e.target) || btn.contains(e.target);
         if (!inside) panel.classList.remove('open');
       });
+
+      function initMap() {
+        try {
+          if (typeof L === 'undefined') {
+            console.error('Leaflet (L) is not defined! Check CDN loading.');
+            return;
+          }
+
+          const defaultLat = parseFloat(latInput.value) || 39.8283;
+          const defaultLng = parseFloat(lngInput.value) || -98.5795;
+          const defaultRadius = parseFloat(radiusInput.value) || 100;
+
+          map = L.map('geoMap', {
+            center: [defaultLat, defaultLng],
+            zoom: 4,
+            minZoom: 2,
+            maxZoom: 19,
+            scrollWheelZoom: true,
+            zoomControl: true
+          });
+
+          // IMPORTANT: avoid window.geoMap (conflicts with #geoMap element)
+          window._leafletMap = map;
+
+          // OpenStreetMap tiles (online)
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+          }).addTo(map);
+
+          // Recalc size after panel opens
+          setTimeout(() => {
+            map.invalidateSize();
+            if (Number.isFinite(defaultLat) && Number.isFinite(defaultLng) && radiusInput.value) {
+              updateMapMarker(defaultLat, defaultLng, defaultRadius);
+            }
+          }, 150);
+
+          // Click to set location
+          map.on('click', (e) => {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+            const radius = parseFloat(radiusInput.value) || 100;
+
+            latInput.value = lat.toFixed(6);
+            lngInput.value = lng.toFixed(6);
+            if (!radiusInput.value) radiusInput.value = 100;
+
+            // default to "within" to match the circle search
+            if (withinRadio) withinRadio.checked = true;
+
+            updateMapMarker(lat, lng, radius);
+          });
+
+          // Update circle when radius changes
+          radiusInput.addEventListener('input', () => {
+            const radius = parseFloat(radiusInput.value);
+            if (marker && radius > 0 && latInput.value && lngInput.value) {
+              const lat = parseFloat(latInput.value);
+              const lng = parseFloat(lngInput.value);
+              updateMapMarker(lat, lng, radius);
+            }
+          });
+
+          // Clear selection
+          clearBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            latInput.value = '';
+            lngInput.value = '';
+            radiusInput.value = '';
+            if (marker) { map.removeLayer(marker); marker = null; }
+            if (circle) { map.removeLayer(circle); circle = null; }
+          });
+        } catch (err) {
+          console.error('Error initializing Leaflet:', err);
+        }
+      }
+
+      function updateMapMarker(lat, lng, radiusKm) {
+        const m = window._leafletMap || map;
+        if (!m) return;
+
+        if (marker) m.removeLayer(marker);
+        if (circle) m.removeLayer(circle);
+
+        marker = L.marker([lat, lng]).addTo(m);
+        marker.bindPopup(`Location: ${lat.toFixed(4)}, ${lng.toFixed(4)}<br>Radius: ${radiusKm} km`).openPopup();
+
+        if (radiusKm > 0) {
+          circle = L.circle([lat, lng], {
+            radius: radiusKm * 1000, // km -> meters
+            color: '#3b82f6',
+            fillColor: '#3b82f6',
+            fillOpacity: 0.2,
+            weight: 2
+          }).addTo(m);
+        }
+
+        m.setView([lat, lng], Math.max(m.getZoom(), 6));
+      }
     })();
   </script>
 </body>

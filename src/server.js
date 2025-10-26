@@ -6,6 +6,8 @@ const morgan = require("morgan");
 const { connect } = require("./db/mongo");
 const gamesRouter = require("./routes/games");
 const imagesRouter = require("./routes/images");
+// ADD: reviews router
+const reviewsRouter = require("./routes/reviews");
 
 const app = express();
 
@@ -20,18 +22,14 @@ app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use("/games", gamesRouter);
 app.use("/images", imagesRouter);
+// ADD: mount reviews
+app.use("/reviews", reviewsRouter);
 app.get("/", (req, res) => res.redirect("/games"));
 
 // routes
 app.get("/", (req, res) => {
   res.send("<h2>Steam Explorer is running ✅</h2>");
 });
-
-// later we’ll add:
-// const gamesRouter = require("./routes/games");
-// const imagesRouter = require("./routes/images");
-// app.use("/games", gamesRouter);
-// app.use("/images", imagesRouter);
 
 const port = process.env.PORT || 3000;
 
