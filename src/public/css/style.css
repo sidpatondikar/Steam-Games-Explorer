@@ -1,16 +1,193 @@
-body.dark { background:#1b2838; color:#e6eef6; font-family:system-ui,Arial; }
-.nav { display:flex; justify-content:space-between; align-items:center;
-       background:#0f1720; padding:12px 16px; }
-.brand { font-weight:700; color:#9bdaf1; font-size:1.2rem; }
-.nav a { color:#9bdaf1; text-decoration:none; margin-left:16px; }
-.container { max-width:1100px; margin:0 auto; padding:16px; }
-.searchbar form { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
-.searchbar input { padding:8px; flex:1; background:#172434; color:#e6eef6;
-                   border:1px solid #2a3a4d; border-radius:6px; }
-button { padding:8px 12px; background:#0ea5b7; border:none; color:#0c1420;
-         border-radius:6px; cursor:pointer; font-weight:600; }
-.grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
-.card { background:#172434; border:1px solid #2a3a4d; border-radius:10px;
-        overflow:hidden; text-align:center; }
-.card img { width:100%; height:150px; object-fit:cover; background:#0c1420; }
-.footer { text-align:center; padding:16px; color:#7ea0b6; margin-top:24px; }
+/* ------- Base dark theme ------- */
+body.dark-theme, body.dark {
+  background: #0f1720;
+  color: #e6eef6;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  margin: 0;
+}
+
+.container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+
+.navbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px; background: #0b1320; border-bottom: 1px solid #1e2a3a;
+}
+.brand { font-weight: 800; color: #9bdaf1; font-size: 1.25rem; }
+.navbar a { color: #9bdaf1; text-decoration: none; }
+
+/* ------- Search bar ------- */
+.searchbar { padding: 12px 16px; }
+.search-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+.searchbar input[type="text"],
+.searchbar input[type="number"],
+.searchbar select,
+.searchbar button {
+  padding: 10px 12px;
+  background: #0f1b2a;
+  color: #e6eef6;
+  border: 1px solid #24364a;
+  border-radius: 8px;
+  outline: none;
+}
+
+.searchbar button {
+  background: #0ea5b7; color: #0c1420; font-weight: 700; border: none;
+  cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,.2);
+}
+
+/* ------- Geo dropdown ------- */
+/* --- Geo Dropdown (Fixed overlay, no scroll clipping) --- */
+.geo-dropdown {
+  position: relative;
+  display: inline-block;
+  overflow: visible; /* ensure no clipping */
+}
+
+.geo-btn {
+  padding: 10px 12px;
+  background: #0ea5b7;
+  color: #0c1420;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+.geo-panel {
+  position: absolute;
+  top: 120%;
+  left: 0;
+  z-index: 9999; /* ensure above all elements */
+  width: 420px;
+  background: #172434;
+  border: 1px solid #2a3a4d;
+  border-radius: 12px;
+  box-shadow: 0 18px 36px rgba(0,0,0,.5);
+  padding: 12px;
+  display: none;
+  box-sizing: border-box;
+}
+
+.geo-panel.open {
+  display: block;
+}
+
+.geo-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #e6eef6;
+}
+
+.geo-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.geo-fields input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.95rem;
+  background: #0f1b2a;
+  color: #e6eef6;
+  border: 1px solid #2a3a4d;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.geo-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-apply {
+  padding: 8px 12px;
+  background: #0ea5b7;
+  color: #0c1420;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* Responsive Wrapping */
+@media (max-width: 520px) {
+  .geo-panel { width: 360px; }
+  .geo-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 380px) {
+  .geo-panel { width: 300px; }
+  .geo-fields { grid-template-columns: 1fr; }
+}
+
+
+/* ------- Results grid & cards ------- */
+/* ------------------------------
+   Results grid & cards (fixed)
+------------------------------ */
+.results {
+  padding: 0 20px 24px;
+}
+
+.grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/* make cards fill the grid cell, not a fixed width */
+.card {
+  background-color: #172434;
+  border-radius: 10px;
+  width: 100%;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+}
+
+.card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-bottom: 1px solid #2a3a4d;
+}
+
+.title {
+  margin: 10px 12px 0 12px;
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+.facts, .sub { padding: 8px 12px; }
+.vertical-facts, .vertical-sub {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+}
+.vertical-facts p, .vertical-sub p { margin: 0; font-size: 0.95rem; color: #cfd8dc; }
+.vertical-facts strong, .vertical-sub strong { color: #81d4fa; }
+.vertical-sub { border-top: 1px solid rgba(255,255,255,.08); margin-top: 6px; padding-top: 10px; }
+
+
+/* ------- Pagination ------- */
+.pagination {
+  margin: 18px 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+}
+.pagination a, .pagination span.current {
+  padding: 6px 10px; border-radius: 8px; text-decoration: none;
+  background: #172434; border: 1px solid #2a3a4d; color: #e6eef6;
+}
+.pagination span.current { background: #0ea5b7; border-color: #0ea5b7; color: #0c1420; }
+
+/* ------- Footer ------- */
+.footer { padding: 16px; color: #7ea0b6; text-align: center; }
