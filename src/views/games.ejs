@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Steam Explorer</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dark">
+  <header class="nav">
+    <div class="brand">Steam Explorer</div>
+    <nav><a href="/games">Games</a></nav>
+  </header>
+
+  <main class="container">
+    <!-- Search form -->
+    <section class="searchbar">
+      <form method="get" action="/games" class="row">
+        <input type="text" name="q" value="<%= q %>" placeholder="Search games (partial, case-insensitive)..." />
+        <select name="sort">
+          <option value="name" <%= sort==='name'?'selected':'' %>>Name</option>
+          <option value="-rating" <%= sort==='-rating'?'selected':'' %>>Top Rated</option>
+          <option value="rating"  <%= sort==='rating'?'selected':'' %>>Lowest Rated</option>
+          <option value="-release" <%= sort==='-release'?'selected':'' %>>Newest</option>
+          <option value="release"  <%= sort==='release'?'selected':'' %>>Oldest</option>
+        </select>
+        <button type="submit">Search</button>
+      </form>
+    </section>
+
+    <!-- Meta -->
+    <section class="meta">
+      <div>Results found: <%= total %></div>
+    </section>
+
+    <!-- Results grid -->
+    <section class="grid">
+      <% if (!items || items.length === 0) { %>
+        <p>No results yet — try searching for a game.</p>
+      <% } else { %>
+        <% items.forEach(g => { %>
+          <article class="card">
+            <img src="<%= g.thumbUrl %>"
+                alt="cover"
+                onerror="this.onerror=null; this.src='/static/img/placeholder.png';">
+
+            <div class="facts">
+            <span>
+                Rating:
+                <%= (typeof g.display.ratingPercent === 'number')
+                    ? g.display.ratingPercent.toFixed(2)
+                    : '—' %>%
+            </span>
+            <span>Price: <%= g.display.priceText %></span>
+            <span>Release: <%= g.display.releaseText %></span>
+            </div>
+
+            <div class="sub">
+            <span><%= g.display.reviewsCount %> reviews</span>
+            <span>Last: <%= g.display.lastReviewAt %></span>
+            </div>
+
+
+              <!-- View B link will be wired later -->
+              <!-- <a class="btn" href="/games/<%= g.appid %>">Select</a> -->
+            </div>
+          </article>
+        <% }) %>
+      <% } %>
+    </section>
+
+    <!-- Pager -->
+    <% if (pages > 1) { %>
+      <section class="pager">
+        <% for (let p = 1; p <= pages; p++) { 
+             const qs = new URLSearchParams({ q, sort, page: p, limit: 12 }).toString();
+        %>
+          <a class="pg <%= p === page ? 'active' : '' %>" href="/games?<%= qs %>"><%= p %></a>
+        <% } %>
+      </section>
+    <% } %>
+  </main>
+
+  <footer class="footer">
+    <p>ISTE 610 · Mongo Project Expedition 60</p>
+  </footer>
+</body>
+</html>
