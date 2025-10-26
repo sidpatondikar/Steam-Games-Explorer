@@ -71,25 +71,40 @@ router.get("/", async (req, res) => {
       (typeof g.release === "string" && g.release.trim()) ? g.release.trim() : "—";
 
     const items = raw.map((g) => {
-      // normalize icon path → GridFS filename
-      const icon = (typeof g.icon === "string" && g.icon.length)
-        ? (g.icon.startsWith("images/") ? g.icon : `images/${g.icon}`)
-        : (g.appid ? `images/img_${g.appid}.jpg` : null);
+    // normalize icon path → GridFS filename
+        const icon = (typeof g.icon === "string" && g.icon.length)
+            ? (g.icon.startsWith("images/") ? g.icon : `images/${g.icon}`)
+            : (g.appid ? `images/img_${g.appid}.jpg` : null);
 
-      return {
-        ...g,
-        thumbUrl: icon ? `/images/file/${encodeURIComponent(icon)}` : `/static/img/placeholder.png`,
-        display: {
-          ratingPercent: toRating(g),                         // number | null
-          priceText: toPrice(g),                              // "₹ 479" | "—"
-          releaseText: toRelease(g),                          // "Feb 2016" | "—"
-          reviewsCount: g?.review_meta?.reviews_count ?? 0,
-          lastReviewAt: g?.review_meta?.last_review_at
-            ? new Date(g.review_meta.last_review_at).toISOString().slice(0,10)
-            : "—",
-        },
-      };
+        // derive values
+        const ratingPercent = toRating(g);
+        const priceText = toPrice(g);
+        const releaseText = toRelease(g);
+
+        // ✅ new: compute total reviews
+        const reviewsCount =
+            (typeof g.positive === "number" ? g.positive : 0) +
+            (typeof g.negative === "number" ? g.negative : 0);
+
+        // optional: compute last review date if you want to later fetch from your reviews collection
+        // const lastReviewAt = g?.review_meta?.last_review_at
+        //     ? new Date(g.review_meta.last_review_at).toISOString().slice(0, 10)
+        //     : "—";
+
+        return {
+            ...g,
+            thumbUrl: icon
+            ? `/images/file/${encodeURIComponent(icon)}`
+            : `/static/img/placeholder.png`,
+            display: {
+            ratingPercent,
+            priceText,
+            releaseText,
+            reviewsCount,
+            },
+        };
     });
+
 
     // optional: peek one item in console for debugging
     if (items[0]) {

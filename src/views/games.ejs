@@ -43,21 +43,21 @@
                 alt="cover"
                 onerror="this.onerror=null; this.src='/static/img/placeholder.png';">
 
-            <div class="facts">
-            <span>
-                Rating:
+            <div class="facts vertical-facts">
+            <p><strong>Rating:</strong>
                 <%= (typeof g.display.ratingPercent === 'number')
                     ? g.display.ratingPercent.toFixed(2)
                     : '—' %>%
-            </span>
-            <span>Price: <%= g.display.priceText %></span>
-            <span>Release: <%= g.display.releaseText %></span>
+            </p>
+            <p><strong>Price:</strong> <%= g.display.priceText %></p>
+            <p><strong>Release:</strong> <%= g.display.releaseText %></p>
             </div>
 
-            <div class="sub">
-            <span><%= g.display.reviewsCount %> reviews</span>
-            <span>Last: <%= g.display.lastReviewAt %></span>
+            <div class="sub vertical-sub">
+            <p><strong>Reviews:</strong> <%= g.display.reviewsCount.toLocaleString() %></p>
+            <p><strong>Last:</strong> <%= g.display.lastReviewAt %></p>
             </div>
+
 
 
               <!-- View B link will be wired later -->
