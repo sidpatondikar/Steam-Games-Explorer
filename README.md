@@ -70,10 +70,15 @@ Here are some example searches that yield interesting insights:
 - **Baldur’s Gate 3** → Extremely high ratings (96%) and player engagement; indie blockbuster success.  
 - **DayZ** → Longest average playtime (≈ 244 hours).  
 - **Portal 2** → Benchmark title for consistent critical acclaim and steady playtime.  
-- **Among Us** → Viral multiplayer title with short sessions and sharp peaks.  
-- **Stardew Valley** → Demonstrates long-term player retention among casual players.  
+- **Among Us** → Viral multiplayer title with short sessions and sharp peaks.    
 - **Fall Guys** → Great comparison with *Among Us* in terms of peak vs. sustained play.  
-- **Deep Rock Galactic** → Highlights replayability and strong co-op player base.  
+- **Deep Rock Galactic** → Highlights replayability and strong co-op player base.
+- **Search:** `simulator`  
+  → Surfaces *Farming Simulator*, *Euro Truck Simulator*, and *Football Manager* — all high-playtime titles.  
+  → Great example of how niche genres still sustain loyal audiences.
+- **Search:** `survival`  
+  → Brings up long-playtime titles like *DayZ*, *ARK: Survival Evolved*, and *Subnautica*.  
+  → Good for demonstrating how the **average_forever** field highlights addictive gameplay.
 
  **Example exploration path:**  
 Search *“Cyberpunk 2077”* → note the massive peak count → then search *“Baldur’s Gate 3”* → compare their ratings and playtime stats.
