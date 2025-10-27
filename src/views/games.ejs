@@ -108,13 +108,14 @@
               <p><strong>Price:</strong> <%= g.display.priceText %></p>
               <p><strong>Release:</strong> <%= g.display.releaseText %></p>
             </div>
-
             <div class="sub vertical-sub">
               <% if (g.display.distanceKm != null) { %>
                 <p><strong>Distance:</strong> <%= g.display.distanceKm.toFixed(1) %> km</p>
               <% } %>
+              <% if (g.display.avgPlaytimeHours != null) { %>
+                <p><strong>Avg Playtime:</strong> <%= g.display.avgPlaytimeHours.toFixed(1) %> h</p>
+              <% } %>
               <p><strong>Reviews:</strong> <%= g.display.reviewsCount.toLocaleString() %></p>
-              <p><strong>Last:</strong> <%= g.display.lastReviewAt %></p>
             </div>
           </article>
         <% }) %>

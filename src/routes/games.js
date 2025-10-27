@@ -61,7 +61,7 @@ router.get("/", async (req, res) => {
 
     const { db } = await connect();
     const col = db.collection("Games");
-    // const revs = db.collection("Reviews"); // not used here, kept for future use
+    const revs = db.collection("Reviews");
 
     // ------------ text filter (your schema: name + genre) ------------
     const textFilter = {};
@@ -152,6 +152,18 @@ router.get("/", async (req, res) => {
       pages = Math.max(1, Math.ceil(total / limit));
     }
 
+    // ------------ compute average playtime for each game ------------
+    const appids = raw.map(g => g.appid).filter(id => Number.isFinite(id));
+    let avgPlaytimeMap = {};
+    if (appids.length) {
+      const avgPipeline = [
+        { $match: { appid: { $in: appids }, playtime_forever: { $exists: true, $gte: 0 } } },
+        { $group: { _id: "$appid", avgMinutes: { $avg: "$playtime_forever" } } }
+      ];
+      const avgDocs = await revs.aggregate(avgPipeline).toArray();
+      avgPlaytimeMap = Object.fromEntries(avgDocs.map(d => [d._id, d.avgMinutes]));
+    }
+
     // ------------ helpers for display ------------
     const toRating = (g) => {
       if (typeof g.rating === "string" && g.rating.trim()) {
@@ -189,6 +201,12 @@ router.get("/", async (req, res) => {
       
       const publisherName = g?.publisher?.name || null;
 
+      // Compute avg playtime in hours
+      const avgMinutes = avgPlaytimeMap[g.appid];
+      const avgPlaytimeHours = Number.isFinite(avgMinutes) && avgMinutes > 0
+        ? Math.round((avgMinutes / 60) * 10) / 10
+        : null;
+
       return {
         ...g,
         thumbUrl: icon
@@ -206,7 +224,7 @@ router.get("/", async (req, res) => {
           // If near-mode was used, expose distance in KM (1 decimal)
           distanceKm:
             typeof g.dist === "number" ? Number((g.dist / 1000).toFixed(1)) : null,
-          
+          avgPlaytimeHours, // NEW: average playtime from reviews
         },
       };
     });

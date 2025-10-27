@@ -57,12 +57,84 @@ router.get("/:appid", async (req, res) => {
     const { db } = await connect();
     const gamesCol = db.collection("Games");
     const reviewsCol = db.collection("Reviews");
+    const commentsCol = db.collection("Comments");
 
-    // fetch game header
+    // fetch game header (include as many details as your schema provides)
     const game = await gamesCol.findOne(
       { appid },
-      { projection: { appid: 1, name: 1, icon: 1 } }
+      {
+        projection: {
+          appid: 1,
+          name: 1,
+          icon: 1,
+          price: 1,
+          rating: 1,
+          release: 1,
+          follows: 1,
+          peak: 1,
+          developer: 1,
+          "publisher.name": 1,
+          "publisher.location.City": 1,
+          "publisher.location.Country": 1,
+          "publisher.location.location": 1, // GeoJSON point
+          positive: 1,
+          negative: 1,
+        },
+      }
     );
+
+    // --- compute header fields for the hero ---
+    const pickIconPath = (g) => {
+      if (g?.icon && typeof g.icon === "string") {
+        return g.icon.startsWith("images/") ? g.icon : `images/${g.icon}`;
+      }
+      return g?.appid ? `images/img_${g.appid}.jpg` : null;
+    };
+    const iconPath = pickIconPath(game);
+    const bannerUrl = iconPath
+      ? `/images/file/${encodeURIComponent(iconPath)}`
+      : `/static/img/placeholder.png`;
+
+    const toNum = (s) => {
+      if (typeof s === "number") return s;
+      if (typeof s === "string") {
+        const cleaned = s.replace(/[,%\s,]/g, "");
+        const n = Number(cleaned);
+        return Number.isFinite(n) ? n : null;
+      }
+      return null;
+    };
+    const formatNumber = (v) =>
+      v == null ? "—" : Number(String(v).replace(/,/g, "")).toLocaleString();
+
+    const ratingPercent = (() => {
+      if (typeof game?.rating === "string") {
+        const n = Number(game.rating.replace("%", "").trim());
+        if (!Number.isNaN(n)) return n;
+      }
+      if (typeof game?.positive === "number" && typeof game?.negative === "number") {
+        const tot = game.positive + game.negative;
+        if (tot > 0) return Math.round((game.positive / tot) * 100);
+      }
+      return null;
+    })();
+
+    const gameHeader = {
+      appid,
+      name: game?.name || `App ${appid}`,
+      bannerUrl,
+      priceText: game?.price || "—",
+      ratingText: ratingPercent != null ? `${ratingPercent}%` : game?.rating || "—",
+      releaseText: game?.release || "—",
+      followsText: formatNumber(game?.follows),
+      peakText: formatNumber(game?.peak),
+      developer: game?.developer || "—",
+      publisherName: game?.publisher?.name || "—",
+      publisherCity: game?.publisher?.location?.City || null,
+      publisherCountry: game?.publisher?.location?.Country || null,
+      publisherCoords:
+        game?.publisher?.location?.location?.coordinates || null, // [lng, lat]
+    };
 
     // text filter
     const textFilter = { appid };
@@ -93,7 +165,7 @@ router.get("/:appid", async (req, res) => {
       loccountrycode: 1,
       locstatecode: 1,
       loccityid: 1,
-      location: 1, // GeoJSON Point { type, coordinates: [lng, lat] }
+      location: 1, // GeoJSON Point
     };
 
     let raw = [];
@@ -108,7 +180,7 @@ router.get("/:appid", async (req, res) => {
           key: "location",
           spherical: true,
           maxDistance: radiusKm * 1000,
-          distanceField: "dist", // meters
+          distanceField: "dist",
           query: textFilter,
         },
       };
@@ -175,15 +247,31 @@ router.get("/:appid", async (req, res) => {
       },
     }));
 
+    // Load latest comments for this app
+    const commentsRaw = await commentsCol
+      .find({ appid })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .toArray();
+
+    const comments = commentsRaw.map((c) => ({
+      username: c.username || "User",
+      body: c.body || "",
+      createdAt: c.createdAt ? new Date(c.createdAt) : null,
+      display: {
+        when: c.createdAt
+          ? new Date(c.createdAt).toISOString().slice(0, 16).replace("T", " ")
+          : "—",
+      },
+    }));
+
     res.render("reviews", {
+      // header
+      gameHeader,
       appid,
-      gameName: game?.name || `App ${appid}`,
-      gameIcon:
-        typeof game?.icon === "string" && game.icon
-          ? (game.icon.startsWith("images/")
-              ? game.icon
-              : `images/${game.icon}`)
-          : null,
+      gameName: gameHeader.name,
+      gameIcon: iconPath,
+      // list + filters
       q,
       sort,
       page,
@@ -195,10 +283,16 @@ router.get("/:appid", async (req, res) => {
       lat,
       lng,
       radiusKm,
+      // comments
+      comments,
+      // for redirects
+      currentUrl: req.originalUrl,
+      // show auth error if present
+      authError: req.query.authError || null,
     });
   } catch (err) {
-    console.error("Error in GET /reviews/:appid:", err);
-    res.status(500).send("Internal Server Error");
+    console.error(err);
+    res.status(500).send("Internal server error");
   }
 });
 
