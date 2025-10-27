@@ -1,9 +1,7 @@
-# Mongo Project Expedition 60
+# Steam Games Explorer
 
-**ISTE 610 Mongo Project Expedition 60**  
+**Author: Siddharth Patondikar**
 
-
-*Goal:* To develop a basic search application that can be used to search games in the Top Games Dataset chosen from SteamDb.
 
 ---
 
@@ -62,39 +60,44 @@ Below are the document counts for each collection (via `countDocuments()`):
 
 ---
 
-## 4. Variety
+## 4. MongoDB Functionalites
 
-Here are some example searches that yield interesting insights:
+This project is designed to demonstrate **MongoDB as the backbone** of a real-world data application.
 
-- **Cyberpunk 2077** → Highest peak concurrent players (1,054,388) and huge global engagement.  
-- **Baldur’s Gate 3** → Extremely high ratings (96%) and player engagement; indie blockbuster success.  
-- **DayZ** → Longest average playtime (≈ 244 hours).  
-- **Portal 2** → Benchmark title for consistent critical acclaim and steady playtime.  
-- **Among Us** → Viral multiplayer title with short sessions and sharp peaks.    
-- **Fall Guys** → Great comparison with *Among Us* in terms of peak vs. sustained play.  
-- **Deep Rock Galactic** → Highlights replayability and strong co-op player base.
-- **Search:** `simulator`  
-  → Surfaces *Farming Simulator*, *Euro Truck Simulator*, and *Football Manager* — all high-playtime titles.  
-  → Great example of how niche genres still sustain loyal audiences.
-- **Search:** `survival`  
-  → Brings up long-playtime titles like *DayZ*, *ARK: Survival Evolved*, and *Subnautica*.  
-  → Good for demonstrating how the **average_forever** field highlights addictive gameplay.
+| Capability | Implementation Details |
+|-------------|------------------------|
+| **Schema Design** | Two main collections — `Games` and `Reviews` — modeled to capture one-to-many relationships between games and user comments. |
+| **Aggregation Pipelines** | Used to compute game insights like average playtime, top 10 by rating, and most reviewed titles using `$group`, `$sort`, and `$lookup`. |
+| **Geospatial Queries** | Added real-world publisher coordinates and a 2dsphere index, enabling `$near` and `$geoWithin` searches to locate publishers regionally. |
+| **GridFS Image Storage** | Integrated **MongoDB GridFS** to store and serve game cover images and thumbnails efficiently through Node’s streaming API. |
+| **User Comments** | Implemented a separate `Comments` collection linked to `GameID`, enabling users to post and retrieve discussion threads per game. |
+| **Text Indexing & Search** | Created text indexes across name, tags, and genres to enable keyword-based fuzzy search. |
+| **Data Cleaning & ETL** | Extracted and enriched game metadata using APIs and Selenium scripts before importing into MongoDB. |
 
- **Example exploration path:**  
-Search *“Cyberpunk 2077”* → note the massive peak count → then search *“Baldur’s Gate 3”* → compare their ratings and playtime stats.
 
 ---
 
-## 5. Bells and Whistles
+## 5. App Images
 
-We are most proud of implementing **geospatial functionality** in a dataset that doesn’t natively support it.  
-SteamDB doesn’t provide publisher location data (Only the name), so we manually sourced, cleaned, and integrated location coordinates for publishers — enabling **MongoDB geospatial queries** (`$near`, `$geoWithin`) inside our project.
+### Landing Page
+- Contains Games attributes + game image (stored in GridFS in mongo)
 
-This effort makes our project unique:
-- It connects **game engagement data** (ratings, playtime, reviews)  
-  with **real-world publisher locations**.  
-- It required considerable **data scraping and manual curation** to build a consistent, multi-dimensional dataset.  
-- The result is a **searchable, visual, and data-rich** app that bridges gameplay metrics with geographic context.
+![alt text](image.png)
+
+- Geo spatial functionality to search games made near the selected location
+
+![alt text](image-3.png)
+
+### Reviews Page
+- Contains metadata of games along with review data : reviewer username, date, location, review
+- Also has geo spatial functionality for reviews
+
+![alt text](image-2.png)
+
+### Comments
+- Functionality to add comments via mongo user authentication
+
+![alt text](image-4.png)
 
 ---
 
