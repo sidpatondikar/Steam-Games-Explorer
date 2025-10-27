@@ -1,6 +1,24 @@
 # Mongo Project Expedition 60
 
-**ISTE 610 Mongo Project Expedition 60**
+**ISTE 610 Mongo Project Expedition 60**  
+
+
+*Goal:* To develop a basic search application that can be used to search games in the Top Games Dataset chosen from SteamDb.
+
+---
+
+## 📊 Dataset
+
+### Source  
+The dataset is from [SteamDB’s Top Games Ratings](https://steamdb.info/stats/gameratings/?min_reviews=5000), which provides comprehensive statistics for all steam games.
+
+### Description  
+The dataset includes metadata for top-rated games such as:  
+- **App ID, Name, Developer, and Publisher**  
+- **Average and Median Playtime (lifetime and 2 weeks)**  
+- **Peak and Current Concurrent Players (CCU)**  
+- **Ratings, Reviews, and Follower Counts**  
+- **Supported Languages and Tags (e.g., Action, RPG, Simulation)**  
 
 ---
 
