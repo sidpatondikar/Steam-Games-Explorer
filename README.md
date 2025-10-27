@@ -22,6 +22,77 @@ The dataset includes metadata for top-rated games such as:
 
 ---
 
+## 1. Technology Stack
+
+Our project uses the following technology stack:  
+
+- **MongoDB** — Chosen as our primary database for its native support for complex JSON structures, and built-in **geospatial query capabilities** and it's what the project is for. 
+- **Node.js + NPM (Express.js)** — used to build a lightweight **web search application**. Node integrates smoothly with MongoDB via its official driver.
+
+
+---
+
+## 2. Process
+
+We **scraped the dataset ourselves** using a mix of **SteamDB APIs** and **Selenium automation scripts**.  
+The resulting data covers Steam’s top-rated games along with user reviews and metadata.
+
+Key steps taken:
+- Extracted data from multiple Steam sources.  
+- Cleaned and merged records to ensure each game was uniquely represented.    
+- Some games lacked **publisher addresses**, which made it difficult to create geospatial features — this required manual addition from additional API lookups.
+
+After preprocessing, the final dataset was imported into MongoDB as two collections:
+- `Games` → for all game-level information (ratings, playtime, peak players, etc.)  
+- `Reviews` → for reviews associated with each game.  
+
+---
+
+
+## 3. Volume
+
+Below are the document counts for each collection (via `countDocuments()`):
+
+| Collection | Document Count |
+|-------------|----------------|
+| `Games` | 3,230 |
+| `Reviews` | 45,501 |
+
+![Volume Screenshot](./Volume.jpeg)
+
+---
+
+## 4. Variety
+
+Here are some example searches that yield interesting insights:
+
+- **Cyberpunk 2077** → Highest peak concurrent players (1,054,388) and huge global engagement.  
+- **Baldur’s Gate 3** → Extremely high ratings (96%) and player engagement; indie blockbuster success.  
+- **DayZ** → Longest average playtime (≈ 244 hours).  
+- **Portal 2** → Benchmark title for consistent critical acclaim and steady playtime.  
+- **Among Us** → Viral multiplayer title with short sessions and sharp peaks.  
+- **Stardew Valley** → Demonstrates long-term player retention among casual players.  
+- **Fall Guys** → Great comparison with *Among Us* in terms of peak vs. sustained play.  
+- **Deep Rock Galactic** → Highlights replayability and strong co-op player base.  
+
+ **Example exploration path:**  
+Search *“Cyberpunk 2077”* → note the massive peak count → then search *“Baldur’s Gate 3”* → compare their ratings and playtime stats.
+
+---
+
+## 5. Bells and Whistles
+
+We are most proud of implementing **geospatial functionality** in a dataset that doesn’t natively support it.  
+SteamDB doesn’t provide publisher location data (Only the name), so we manually sourced, cleaned, and integrated location coordinates for publishers — enabling **MongoDB geospatial queries** (`$near`, `$geoWithin`) inside our project.
+
+This effort makes our project unique:
+- It connects **game engagement data** (ratings, playtime, reviews)  
+  with **real-world publisher locations**.  
+- It required considerable **data scraping and manual curation** to build a consistent, multi-dimensional dataset.  
+- The result is a **searchable, visual, and data-rich** app that bridges gameplay metrics with geographic context.
+
+---
+
 ## ⚙️ Setting Up Environment
 
 ### Prerequisites
