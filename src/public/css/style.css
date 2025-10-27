@@ -167,6 +167,13 @@ body.dark-theme, body.dark {
   overflow-wrap: anywhere;       /* Prevent long tokens from overflowing */
 }
 
+.publisher {
+  margin: 4px 12px 0 12px;
+  font-size: 0.95rem;
+  color: #9bdaf1;
+}
+.publisher strong { color: #81d4fa; }
+
 /* Clamp long review text to ~5 lines */
 .review-text {
   display: -webkit-box;

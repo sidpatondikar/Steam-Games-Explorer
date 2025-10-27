@@ -97,6 +97,9 @@
                    onerror="this.onerror=null; this.src='/static/img/placeholder.png';">
               <h3 class="title"><%= g.name %></h3>
             </a>
+            <% if (g.display.publisherName) { %>
+              <p class="publisher"><strong>Publisher:</strong> <%= g.display.publisherName %></p>
+            <% } %>
             <div class="facts vertical-facts">
               <p><strong>Rating:</strong>
                 <%= (typeof g.display.ratingPercent === 'number')

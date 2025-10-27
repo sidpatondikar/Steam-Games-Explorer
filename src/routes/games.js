@@ -90,6 +90,7 @@ router.get("/", async (req, res) => {
       genre: 1,
       positive: 1,
       negative: 1,
+      "publisher.name":1,
       "review_meta.reviews_count": 1,
       "review_meta.last_review_at": 1,
     };
@@ -185,6 +186,8 @@ router.get("/", async (req, res) => {
       const reviewsCount =
         (typeof g.positive === "number" ? g.positive : 0) +
         (typeof g.negative === "number" ? g.negative : 0);
+      
+      const publisherName = g?.publisher?.name || null;
 
       return {
         ...g,
@@ -192,6 +195,7 @@ router.get("/", async (req, res) => {
           ? `/images/file/${encodeURIComponent(icon)}`
           : `/static/img/placeholder.png`,
         display: {
+          publisherName,
           ratingPercent: toRating(g),
           priceText: toPrice(g),
           releaseText: toRelease(g),
@@ -202,6 +206,7 @@ router.get("/", async (req, res) => {
           // If near-mode was used, expose distance in KM (1 decimal)
           distanceKm:
             typeof g.dist === "number" ? Number((g.dist / 1000).toFixed(1)) : null,
+          
         },
       };
     });
