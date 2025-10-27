@@ -123,7 +123,7 @@ Once you have cloned the repository, navigate into the project folder in your te
 2.  **Install Production Dependencies:**
     Install **express**, **ejs**, **mongodb**, **dotenv**, and **morgan**.
     ```bash
-    npm install express ejs mongodb dotenv morgan
+    npm install express ejs mongodb dotenv morgan express-session
     ```
 
 3.  **Install Development Dependencies:**
